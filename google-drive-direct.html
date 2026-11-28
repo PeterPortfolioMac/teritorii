@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Google Drive — Link de descărcare directă</title>
+  <style>
+    :root{--bg:#f4f6fa;--card:#ffffff;--accent:#2563eb;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial,Helvetica,sans-serif;background:var(--bg);color:#111;padding:20px;display:flex;justify-content:center}
+    .app{width:100%;max-width:1100px;background:var(--card);border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.08);display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;padding:18px}
+    .panel{padding:10px;min-width:0}
+    h1{font-size:16px;margin:4px 0 10px}
+    label{display:block;font-weight:600;margin-top:10px;color:var(--muted);font-size:13px}
+    textarea,input{width:100%;padding:9px;border-radius:8px;border:1px solid #e6edf8;margin-top:6px;font:inherit;font-size:14px;background:#fff;color:#111}
+    textarea{resize:vertical;min-height:96px;line-height:1.55;overflow-wrap:anywhere}
+    textarea:focus,input:focus{outline:2px solid #bfdbfe;outline-offset:1px;border-color:var(--accent)}
+    button{padding:10px 12px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;margin-top:12px;font-family:inherit;font-size:14px}
+    button:hover:not(:disabled){background:#1d4ed8}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible{outline:2px solid #93c5fd;outline-offset:3px}
+    .muted{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.55}
+    .preview{padding:12px;border-radius:10px;background:#fbfdff;border:1px solid #eef6ff;min-height:520px;display:flex;flex-direction:column;min-width:0}
+    .infoRow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .infoRow .muted{margin:0}
+    footer{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6}
+    #dropzone{border:2px dashed var(--accent);background:#f0f5ff;padding:30px 16px;border-radius:12px;text-align:center;font-weight:600;color:#2563eb;margin-top:15px;cursor:pointer;transition:0.2s;width:100%;line-height:1.5}
+    #dropzone:hover,#dropzone.dragging{background:#e8f0ff;border-color:#1d4ed8}
+    .result{border:1px solid #e6f0ff;background:#fff;border-radius:8px;padding:16px;margin-top:12px;min-width:0}
+    .result label:first-child{margin-top:0}
+    .empty{color:var(--muted);font-size:13px;padding:28px 8px;text-align:center;line-height:1.6}
+    #directUrl{min-height:110px;word-break:break-all}
+    .buttons{display:flex;flex-wrap:wrap;gap:8px}
+    .secondary{background:#fff;color:var(--accent);border:1px solid #dbe7fd}
+    .secondary:hover:not(:disabled){background:#f0f5ff}
+    .error{color:#b91c1c}
+    .success{color:#166534}
+    [hidden]{display:none!important}
+    @media(max-width:960px){.app{grid-template-columns:1fr;padding:12px}.panel{order:1}.preview{order:2;min-height:280px}}
+    @media(max-width:480px){body{padding:10px}.app{gap:10px}.panel{padding:6px}.preview{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="app" role="main">
+    <div class="panel" aria-label="Panou de control">
+      <h1>Transformă un link <span style="color:var(--accent)">Google Drive</span> în link de descărcare directă</h1>
+      <button id="dropzone" type="button">Trage aici un link Google Drive<br> sau apasă pentru a lipi.</button>
+      <form id="converter" novalidate>
+        <label for="sourceUrl">URL Google Drive</label>
+        <textarea id="sourceUrl" placeholder="https://drive.google.com/file/d/.../view" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <div class="buttons">
+          <button type="submit">Generează link direct</button>
+          <button type="button" class="secondary" id="resetBtn">Resetează</button>
+        </div>
+      </form>
+      <div class="muted" id="status" role="status" aria-live="polite">Introdu linkul fișierului din Google Drive.</div>
+      <footer>Conversia se realizează local, în browser. Pentru descărcare fără autentificare, fișierul trebuie să permită accesul oricărei persoane care deține linkul și să aibă descărcarea permisă.</footer>
+    </div>
+    <div class="preview" aria-label="Rezultatul conversiei">
+      <div class="infoRow">
+        <strong>Link de descărcare directă</strong>
+        <div class="muted" id="previewInfo" aria-live="polite">Niciun link generat încă.</div>
+      </div>
+      <div class="result">
+        <div class="empty" id="emptyState">Linkul de descărcare directă va apărea aici după conversie.</div>
+        <div id="resultFields" hidden>
+          <label for="fileId">ID fișier</label>
+          <input id="fileId" type="text" readonly>
+          <label for="directUrl">URL de descărcare directă</label>
+          <textarea id="directUrl" readonly spellcheck="false"></textarea>
+          <div class="muted">Poți copia linkul generat sau îl poți deschide pentru a testa descărcarea.</div>
+        </div>
+        <div class="buttons">
+          <button id="copyBtn" type="button" disabled>Copiază linkul</button>
+          <button id="downloadBtn" type="button" disabled>Testează descărcarea</button>
+        </div>
+        <div id="copyStatus" class="muted" role="status" aria-live="polite"></div>
+      </div>
+      <footer>Google Drive poate solicita confirmări suplimentare, autentificare sau poate limita descărcarea, în funcție de fișier și de permisiunile sale.</footer>
+    </div>
+  </div>
+  <script>
+  (function(){
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const source = $('sourceUrl'), output = $('directUrl'), dropzone = $('dropzone');
+    const copyBtn = $('copyBtn'), downloadBtn = $('downloadBtn');
+    let generated = '';
+    function setStatus(message,type=''){
+      $('status').textContent=message;
+      $('status').className='muted'+(type?' '+type:'');
+    }
+    function clearResult(){
+      generated=''; output.value=''; $('fileId').value='';
+      $('emptyState').hidden=false; $('resultFields').hidden=true;
+      copyBtn.disabled=true; downloadBtn.disabled=true;
+      $('previewInfo').textContent='Niciun link generat încă.';
+      $('copyStatus').textContent='';
+    }
+    function convert(raw){
+      let url;
+      try{url=new URL(raw.trim());}catch(e){throw new Error('Introdu un URL Google Drive valid.');}
+      if(!['https:','http:'].includes(url.protocol)||url.username||url.password) throw new Error('Introdu un URL Google Drive valid.');
+      const host=url.hostname.toLowerCase();
+      let id, result;
+      if(host==='drive.google.com'||host==='drive.usercontent.google.com'){
+        if(/\/folders(?:\/|$)/.test(url.pathname)) throw new Error('Acesta este un link către un dosar. Introdu linkul unui fișier.');
+        const match=url.pathname.match(/^\/file\/(?:u\/\d+\/)?d\/([\w-]+)(?:\/|$)/);
+        id=match?match[1]:url.searchParams.get('id');
+        if(!id||!/^[-\w]+$/.test(id)) throw new Error('Nu am identificat ID-ul fișierului. Verifică linkul.');
+        result=new URL('https://drive.usercontent.google.com/download');
+        result.searchParams.set('id',id);
+        result.searchParams.set('export','download');
+        result.searchParams.set('confirm','t');
+      }else if(host==='docs.google.com'){
+        const match=url.pathname.match(/^\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([\w-]+)(?:\/|$)/);
+        if(!match||match[2]==='e') throw new Error('Acest tip de link Google Docs nu este acceptat.');
+        const [,kind,docId]=match; id=docId;
+        result=new URL('https://docs.google.com/'+kind+'/d/'+id+(kind==='presentation'?'/export/pdf':'/export'));
+        if(kind!=='presentation') result.searchParams.set('format','pdf');
+      }else{throw new Error('Linkul trebuie să provină din Google Drive sau Google Docs.');}
+      const resourceKey=url.searchParams.get('resourcekey');
+      if(resourceKey) result.searchParams.set('resourcekey',resourceKey);
+      return {id,url:result.href};
+    }
+    function generate(){
+      clearResult();
+      try{
+        if(!source.value.trim()) throw new Error('Introdu mai întâi un link Google Drive.');
+        const result=convert(source.value);
+        generated=result.url;
+        $('fileId').value=result.id; output.value=generated;
+        $('emptyState').hidden=true; $('resultFields').hidden=false;
+        copyBtn.disabled=false; downloadBtn.disabled=false;
+        $('previewInfo').textContent='Link generat.';
+        setStatus('Gata! Linkul de descărcare a fost generat.','success');
+      }catch(err){setStatus(err.message,'error');}
+    }
+    $('converter').addEventListener('submit',e=>{e.preventDefault();generate();});
+    source.addEventListener('input',()=>{clearResult();setStatus('Apasă „Generează link direct” pentru conversie.');});
+    source.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();generate();}});
+    $('resetBtn').addEventListener('click',()=>{source.value='';clearResult();setStatus('Introdu linkul fișierului din Google Drive.');source.focus();});
+    dropzone.addEventListener('click',async()=>{
+      try{const value=await navigator.clipboard.readText();if(value.trim()){source.value=value.trim();generate();return;}}catch(e){}
+      source.focus();setStatus('Lipește linkul în câmpul URL (Ctrl+V sau Cmd+V).');
+    });
+    ['dragenter','dragover','dragleave','drop'].forEach(event=>dropzone.addEventListener(event,e=>{e.preventDefault();e.stopPropagation();}));
+    ['dragenter','dragover'].forEach(event=>dropzone.addEventListener(event,()=>dropzone.classList.add('dragging')));
+    dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('dragging'));
+    dropzone.addEventListener('drop',e=>{
+      dropzone.classList.remove('dragging');
+      const value=e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(line=>line&&!line.startsWith('#'))||e.dataTransfer.getData('text/plain');
+      if(!value){setStatus('Trage un link, nu un fișier.','error');return;}
+      source.value=value.trim();generate();
+    });
+    copyBtn.addEventListener('click',async()=>{
+      if(!generated)return;
+      let copied=false;
+      try{await navigator.clipboard.writeText(generated);copied=true;}catch(e){
+        output.focus();output.select();output.setSelectionRange(0,output.value.length);
+        try{copied=document.execCommand('copy');}catch(e){}
+      }
+      $('copyStatus').textContent=copied?'Link copiat în clipboard.':'Link selectat. Copiază-l cu Ctrl+C sau Cmd+C.';
+      $('copyStatus').className='muted'+(copied?' success':'');
+    });
+    downloadBtn.addEventListener('click',()=>{if(generated){const a=document.createElement('a');a.href=generated;a.target='_blank';a.rel='noopener noreferrer';a.click();}});
+  })();
+  </script>
+</body>
+</html>
