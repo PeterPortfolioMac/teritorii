@@ -60,3 +60,4 @@ $('download').onclick=()=>{if(original){save(original,name);tell('Descărcarea i
 $('saveCode').onclick=()=>{let filename='imagine';try{filename=parseCode(code.value).filename;}catch{}save(new Blob([code.value],{type:'text/plain;charset=utf-8'}),filename+'-base64.txt');tell('Descărcarea codului TXT a fost inițiată.','success');};
 $('clear').onclick=()=>{invalidate();setCode('');file.value='';name='imagine';tell('Gata de utilizare. Alege o imagine sau lipește un cod Base64.');};
 </script></body></html>
+<!-- Base64 Generator v1.0 -->
